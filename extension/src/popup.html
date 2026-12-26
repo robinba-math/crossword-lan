@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Crossword LAN Bridge</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="container">
+      <header class="header">
+        <div class="title-group">
+          <div class="logo">C</div>
+          <div>
+            <h1>Crossword LAN</h1>
+            <p class="subtitle">NYT Bridge Extension</p>
+          </div>
+        </div>
+        <span id="serverBadge" class="badge badge-checking">Checking…</span>
+      </header>
+
+      <section class="card">
+        <button id="sendBtn" class="btn-primary" disabled>
+          Send Active NYT Puzzle to Room
+        </button>
+        <p id="tabHint" class="hint">Checking active tab…</p>
+        <div id="statusBox" class="status-box hidden"></div>
+      </section>
+
+      <section class="card">
+        <label class="toggle-row">
+          <div>
+            <div class="toggle-title">Mirror edits back to NYT tab</div>
+            <div class="toggle-desc">
+              Forwards team edits into this NYT tab (optional streak mode). Keep the NYT tab un-minimized.
+            </div>
+          </div>
+          <input id="mirrorToggle" type="checkbox" />
+        </label>
+      </section>
+
+      <section class="card compact-row">
+        <label for="portInput" class="port-label">Local Server Port</label>
+        <div class="port-controls">
+          <input id="portInput" type="number" min="1" max="65535" value="3000" />
+          <button id="savePortBtn" class="btn-secondary">Save</button>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <a id="openRoomLink" href="http://localhost:3000" target="_blank" rel="noreferrer">
+          Open Local Room (localhost:3000) ↗
+        </a>
+        <span id="lanUrlText" class="lan-url"></span>
+      </footer>
+    </div>
+    <script src="popup.js"></script>
+  </body>
+</html>
