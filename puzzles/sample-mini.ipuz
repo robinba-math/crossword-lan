@@ -1,0 +1,37 @@
+{
+  "version": "http://ipuz.org/v2",
+  "kind": ["http://ipuz.org/crossword#1"],
+  "title": "Sample Mini",
+  "author": "crossword-lan",
+  "dimensions": { "width": 5, "height": 5 },
+  "puzzle": [
+    ["#", 1, 2, 3, 4],
+    [5, 0, 0, 0, 0],
+    [6, 0, 0, 0, 0],
+    [7, 0, 0, 0, 0],
+    [8, 0, 0, 0, "#"]
+  ],
+  "solution": [
+    ["#", "S", "T", "A", "R"],
+    ["S", "P", "O", "R", "E"],
+    ["P", "A", "N", "E", "S"],
+    ["A", "R", "E", "N", "T"],
+    ["M", "E", "S", "A", "#"]
+  ],
+  "clues": {
+    "Across": [
+      [1, "Night-sky twinkler"],
+      [5, "Fern seed, of a sort"],
+      [6, "Window glass sheets"],
+      [7, "___ we having fun?"],
+      [8, "Flat-topped desert landform"]
+    ],
+    "Down": [
+      [1, "Extra tire or bowling feat"],
+      [2, "Color shades or musical pitches"],
+      [3, "Concert or sports venue"],
+      [4, "Take a breather"],
+      [5, "Unwanted inbox junk"]
+    ]
+  }
+}

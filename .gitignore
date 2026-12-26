@@ -1,0 +1,7 @@
+node_modules/
+dist/
+server/data/
+puzzles/nyt-*.json
+*.tsbuildinfo
+.DS_Store
+*.log
