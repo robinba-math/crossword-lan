@@ -10,6 +10,7 @@ import {
   readDomCells,
   readDomInitialCells,
   scrapePuzzleFromDom,
+  tryClickNytPlayButton,
 } from "./nytDom.js";
 import { resolveNytPuzzleApiUrls } from "./nytUrl.js";
 
@@ -65,6 +66,21 @@ async function extractCurrentPuzzle(): Promise<{
   puzzle: ParsedPuzzle;
   method: "captured-json" | "api-fetch" | "dom-scrape";
 }> {
+  // Auto-dismiss NYT's Play/Continue/Resume overlay if present so manual click isn't required
+  const beforeClickTs = Date.now();
+  const clickedPlay = tryClickNytPlayButton();
+  if (clickedPlay) {
+    while (Date.now() - beforeClickTs < 2500) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      if (capturedNytPayload && capturedNytPayload.capturedAt >= beforeClickTs) {
+        break;
+      }
+      if (Date.now() - beforeClickTs >= 700 && readDomCells().length >= 9) {
+        break;
+      }
+    }
+  }
+
   // Re-ping pageHook in case a puzzle loaded via SPA navigation
   window.dispatchEvent(new CustomEvent(REQUEST_EVENT));
 
@@ -228,6 +244,27 @@ ext.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         sendResponse({ ok: false, error: (err as Error).message })
       );
     return true; // keep channel open for async response
+  }
+
+  if (msg?.type === "CONTENT_SYNC_FROM_ROOM") {
+    const cells = Array.isArray(msg.cells)
+      ? (msg.cells as Array<{ value: string; pencil: boolean }>)
+      : [];
+    writeQueue
+      .syncCellsBatch(cells)
+      .then((result) => sendResponse(result))
+      .catch((err) =>
+        sendResponse({
+          ok: false,
+          error: (err as Error).message,
+          totalDiffs: 0,
+          verifiedCount: 0,
+          failedCount: 0,
+          alreadyMatched: 0,
+          totalCells: cells.length,
+        })
+      );
+    return true;
   }
 
   if (msg?.type === "CONTENT_PING_STATUS") {

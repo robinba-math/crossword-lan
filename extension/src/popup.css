@@ -112,6 +112,31 @@ h1 {
   cursor: not-allowed;
 }
 
+.btn-sync {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid #059669;
+  border-radius: 9px;
+  background: #ecfdf5;
+  color: #065f46;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.btn-sync:hover:not(:disabled) {
+  background: #d1fae5;
+  border-color: #047857;
+}
+
+.btn-sync:disabled {
+  border-color: #d6d3d1;
+  background: #d6d3d1;
+  color: #78716c;
+  cursor: not-allowed;
+}
+
 .btn-secondary {
   padding: 6px 10px;
   border: 1px solid #d6d3d1;

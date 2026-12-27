@@ -4,6 +4,7 @@ const ext = getExtApi();
 
 const serverBadge = document.getElementById("serverBadge") as HTMLSpanElement;
 const sendBtn = document.getElementById("sendBtn") as HTMLButtonElement;
+const syncToNytBtn = document.getElementById("syncToNytBtn") as HTMLButtonElement;
 const tabHint = document.getElementById("tabHint") as HTMLParagraphElement;
 const statusBox = document.getElementById("statusBox") as HTMLDivElement;
 const mirrorToggle = document.getElementById("mirrorToggle") as HTMLInputElement;
@@ -14,7 +15,13 @@ const lanUrlText = document.getElementById("lanUrlText") as HTMLSpanElement;
 
 interface PopupState {
   settings: { port: number; mirrorEnabled: boolean };
-  serverInfo: { reachable: boolean; lanUrl?: string; localUrl?: string };
+  serverInfo: {
+    reachable: boolean;
+    lanUrl?: string;
+    localUrl?: string;
+    roomPuzzleTitle?: string;
+    roomDims?: string;
+  };
   wsConnected: boolean;
   onNytTab: boolean;
   activeTabTitle: string;
@@ -55,15 +62,19 @@ function renderState(state: PopupState): void {
 
   if (!state.serverInfo.reachable) {
     sendBtn.disabled = true;
+    syncToNytBtn.disabled = true;
     tabHint.textContent = `Start crossword-lan locally (npm start) on port ${state.settings.port}.`;
   } else if (!state.onNytTab) {
     sendBtn.disabled = true;
+    syncToNytBtn.disabled = true;
     tabHint.textContent =
-      "Switch to an open NYT Crossword tab (nytimes.com/crosswords/game/...) to send its puzzle.";
+      "Switch to an open NYT Crossword tab (nytimes.com/crosswords/game/...) to send or sync.";
   } else {
     sendBtn.disabled = false;
-    tabHint.textContent =
-      "Ready to import this NYT puzzle (plus any filled squares) into your shared room.";
+    syncToNytBtn.disabled = false;
+    tabHint.textContent = state.serverInfo.roomPuzzleTitle
+      ? `Room has "${state.serverInfo.roomPuzzleTitle}"${state.serverInfo.roomDims ? ` (${state.serverInfo.roomDims})` : ""}. Click Play on NYT before syncing back.`
+      : "Ready to import this NYT puzzle (plus any filled squares) into your shared room.";
   }
 
   if (state.lastSyncedSummary && statusBox.classList.contains("hidden")) {
@@ -81,6 +92,7 @@ async function refresh(): Promise<void> {
 
 sendBtn.addEventListener("click", async () => {
   sendBtn.disabled = true;
+  syncToNytBtn.disabled = true;
   const origLabel = sendBtn.textContent;
   sendBtn.textContent = "Sending puzzle…";
   statusBox.className = "status-box hidden";
@@ -106,6 +118,53 @@ sendBtn.addEventListener("click", async () => {
     showStatus("err", (err as Error).message);
   } finally {
     sendBtn.textContent = origLabel;
+    await refresh();
+  }
+});
+
+syncToNytBtn.addEventListener("click", async () => {
+  sendBtn.disabled = true;
+  syncToNytBtn.disabled = true;
+  const origLabel = syncToNytBtn.textContent;
+  syncToNytBtn.textContent = "Syncing room to NYT…";
+  statusBox.className = "status-box hidden";
+
+  try {
+    const res = (await ext.runtime.sendMessage({
+      type: "POPUP_SYNC_TO_NYT",
+    })) as {
+      ok: boolean;
+      error?: string;
+      roomTitle?: string;
+      totalDiffs: number;
+      verifiedCount: number;
+      failedCount: number;
+      alreadyMatched: number;
+      totalCells: number;
+    };
+
+    if (!res.ok) {
+      showStatus("err", res.error ?? "Failed to sync room back to NYT.");
+    } else if (res.totalDiffs === 0) {
+      showStatus(
+        "ok",
+        `NYT tab is already up to date (${res.alreadyMatched} squares matched).`
+      );
+    } else if (res.failedCount > 0) {
+      showStatus(
+        "ok",
+        `Synced ${res.verifiedCount}/${res.totalDiffs} squares to NYT (${res.failedCount} unverified).`
+      );
+    } else {
+      showStatus(
+        "ok",
+        `Synced ${res.verifiedCount}/${res.totalDiffs} squares to NYT!`
+      );
+    }
+  } catch (err) {
+    showStatus("err", (err as Error).message);
+  } finally {
+    syncToNytBtn.textContent = origLabel;
     await refresh();
   }
 });

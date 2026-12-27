@@ -228,6 +228,8 @@ async function checkServerInfo(portNum: number): Promise<{
   reachable: boolean;
   lanUrl?: string;
   localUrl?: string;
+  roomPuzzleTitle?: string;
+  roomDims?: string;
 }> {
   try {
     const res = await fetch(`http://127.0.0.1:${portNum}/api/info`, {
@@ -235,13 +237,108 @@ async function checkServerInfo(portNum: number): Promise<{
     });
     if (!res.ok) return { reachable: false };
     const data = (await res.json()) as { lanUrl?: string; localUrl?: string };
+    let roomPuzzleTitle: string | undefined;
+    let roomDims: string | undefined;
+    try {
+      const stateRes = await fetch(`http://127.0.0.1:${portNum}/api/bridge/state`, {
+        cache: "no-store",
+      });
+      if (stateRes.ok) {
+        const stateData = (await stateRes.json()) as {
+          title?: string;
+          width?: number;
+          height?: number;
+        };
+        if (stateData.title) roomPuzzleTitle = stateData.title;
+        if (stateData.width && stateData.height) {
+          roomDims = `${stateData.width}×${stateData.height}`;
+        }
+      }
+    } catch {
+      // Non-fatal if bridge state endpoint is unavailable
+    }
     return {
       reachable: true,
       ...(data.lanUrl ? { lanUrl: data.lanUrl } : {}),
       ...(data.localUrl ? { localUrl: data.localUrl } : {}),
+      ...(roomPuzzleTitle ? { roomPuzzleTitle } : {}),
+      ...(roomDims ? { roomDims } : {}),
     };
   } catch {
     return { reachable: false };
+  }
+}
+
+async function handleSyncRoomToNyt(): Promise<{
+  ok: boolean;
+  error?: string;
+  roomTitle?: string;
+  totalDiffs: number;
+  verifiedCount: number;
+  failedCount: number;
+  alreadyMatched: number;
+  totalCells: number;
+}> {
+  const emptyFail = (error: string) => ({
+    ok: false,
+    error,
+    totalDiffs: 0,
+    verifiedCount: 0,
+    failedCount: 0,
+    alreadyMatched: 0,
+    totalCells: 0,
+  });
+
+  const tabs = await ext.tabs.query({ active: true, currentWindow: true });
+  const activeTab = tabs[0];
+  if (!activeTab?.id || !isNytCrosswordUrl(activeTab.url)) {
+    return emptyFail(
+      "Open an NYT Crossword tab (nytimes.com/crosswords/game/...) first."
+    );
+  }
+
+  let state: {
+    puzzleId: string;
+    title: string;
+    width: number;
+    height: number;
+    solved: boolean;
+    cells: Array<{ value: string; pencil: boolean }>;
+  };
+  try {
+    const res = await fetch(`http://127.0.0.1:${settings.port}/api/bridge/state`, {
+      cache: "no-store",
+    });
+    if (!res.ok) {
+      return emptyFail(
+        `Could not read room state from localhost:${settings.port} (HTTP ${res.status}). Restart crossword-lan if it was started before this update.`
+      );
+    }
+    state = await res.json();
+  } catch {
+    return emptyFail(
+      `Cannot reach local server on 127.0.0.1:${settings.port}. Make sure crossword-lan is running.`
+    );
+  }
+
+  try {
+    const result = (await ext.tabs.sendMessage(activeTab.id, {
+      type: "CONTENT_SYNC_FROM_ROOM",
+      cells: state.cells,
+    })) as {
+      ok: boolean;
+      error?: string;
+      totalDiffs: number;
+      verifiedCount: number;
+      failedCount: number;
+      alreadyMatched: number;
+      totalCells: number;
+    };
+    return { ...result, roomTitle: state.title };
+  } catch {
+    return emptyFail(
+      "Extension script isn't active on this tab yet. Refresh the NYT crossword tab once and try Sync again."
+    );
   }
 }
 
@@ -341,6 +438,15 @@ ext.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     (async () => {
       settings = await loadSettings();
       const res = await handleSendActivePuzzle();
+      sendResponse(res);
+    })();
+    return true;
+  }
+
+  if (msg?.type === "POPUP_SYNC_TO_NYT") {
+    (async () => {
+      settings = await loadSettings();
+      const res = await handleSyncRoomToNyt();
       sendResponse(res);
     })();
     return true;
