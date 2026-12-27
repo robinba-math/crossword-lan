@@ -114,11 +114,9 @@ function makeBaseManifest() {
     version: "0.1.0",
     description:
       "Send an open NYT Crossword to your local Wi-Fi multiplayer room (and optionally mirror team edits back).",
-    permissions: ["storage", "alarms"],
+    permissions: ["storage", "alarms", "activeTab"],
     host_permissions: [
-      "https://www.nytimes.com/*",
       "http://127.0.0.1/*",
-      "http://localhost/*",
     ],
     icons: {
       16: "icons/icon16.png",
