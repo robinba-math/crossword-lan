@@ -40,6 +40,20 @@ export function resolveNytPuzzleApiUrls(pageUrl: string): string[] {
     return ["https://www.nytimes.com/svc/crosswords/v6/puzzle/mini.json"];
   }
 
+  // /crosswords/game/midi/YYYY/MM/DD
+  const midiDate = path.match(/^\/crosswords\/game\/midi\/(\d{4})\/(\d{1,2})\/(\d{1,2})$/);
+  if (midiDate) {
+    const [, y, m, d] = midiDate;
+    const mm = m!.padStart(2, "0");
+    const dd = d!.padStart(2, "0");
+    return [`https://www.nytimes.com/svc/crosswords/v6/puzzle/midi/${y}-${mm}-${dd}.json`];
+  }
+
+  // /crosswords/game/midi (today's midi)
+  if (path === "/crosswords/game/midi") {
+    return ["https://www.nytimes.com/svc/crosswords/v6/puzzle/midi.json"];
+  }
+
   // /crosswords/game/bonus/YYYY/MM
   const bonusDate = path.match(/^\/crosswords\/game\/bonus\/(\d{4})\/(\d{1,2})$/);
   if (bonusDate) {

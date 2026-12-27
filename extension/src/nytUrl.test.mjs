@@ -21,10 +21,19 @@ describe("NYT URL resolver", () => {
       ["https://www.nytimes.com/svc/crosswords/v6/puzzle/mini/2026-12-25.json"]
     );
     assert.deepEqual(
+      resolveNytPuzzleApiUrls("https://www.nytimes.com/crosswords/game/midi"),
+      ["https://www.nytimes.com/svc/crosswords/v6/puzzle/midi.json"]
+    );
+    assert.deepEqual(
+      resolveNytPuzzleApiUrls("https://www.nytimes.com/crosswords/game/midi/2026/12/26"),
+      ["https://www.nytimes.com/svc/crosswords/v6/puzzle/midi/2026-12-26.json"]
+    );
+    assert.deepEqual(
       resolveNytPuzzleApiUrls("https://www.nytimes.com/crosswords/game/bonus/2026/12"),
       ["https://www.nytimes.com/svc/crosswords/v6/puzzle/bonus/2026-12.json"]
     );
     assert.equal(isNytCrosswordUrl("https://www.nytimes.com/crosswords/game/daily"), true);
+    assert.equal(isNytCrosswordUrl("https://www.nytimes.com/crosswords/game/midi"), true);
     assert.equal(isNytCrosswordUrl("https://www.nytimes.com/games/wordle"), false);
   });
 });
