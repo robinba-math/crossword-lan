@@ -34,6 +34,7 @@ export interface RoomSocketState {
   sendFollowing: (followingPlayerId: string | null) => void;
   sendPingClue: (direction: Direction, clueNumber: number, cellIndex: number) => void;
   sendToggleTimer: (running: boolean) => void;
+  sendCheckPuzzle: () => void;
   updateProfile: (profile: StoredProfile) => void;
   forceResync: () => void;
 }
@@ -326,6 +327,10 @@ export function useRoomSocket(profile: StoredProfile | null): RoomSocketState {
           ...curr,
           value,
           pencil: value ? pencil : false,
+          status:
+            curr.status === "checked-wrong" && value !== curr.value
+              ? "none"
+              : curr.status,
           authorId: playerIdRef.current ?? curr.authorId,
         };
         nextCells[cellIndex] = nextCell;
@@ -381,6 +386,10 @@ export function useRoomSocket(profile: StoredProfile | null): RoomSocketState {
     [sendRaw]
   );
 
+  const sendCheckPuzzle = useCallback(() => {
+    sendRaw({ type: "check_puzzle" });
+  }, [sendRaw]);
+
   const updateProfile = useCallback(
     (next: StoredProfile) => {
       profileRef.current = next;
@@ -425,6 +434,7 @@ export function useRoomSocket(profile: StoredProfile | null): RoomSocketState {
     sendFollowing,
     sendPingClue,
     sendToggleTimer,
+    sendCheckPuzzle,
     updateProfile,
     forceResync,
   };

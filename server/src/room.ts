@@ -685,6 +685,64 @@ export class RoomManager {
     return { elapsedSeconds: this.timerSeconds, stats: this.getSortedStats() };
   }
 
+  public checkPuzzle(): {
+    checked: boolean;
+    correctCount: number;
+    wrongCount: number;
+  } {
+    const solutions = this.puzzle.solutions;
+    if (!solutions || !this.puzzle.meta.hasSolutions) {
+      return { checked: false, correctCount: 0, wrongCount: 0 };
+    }
+
+    let correctCount = 0;
+    let wrongCount = 0;
+    let changed = false;
+    const nextVersion = this.version + 1;
+
+    for (let i = 0; i < this.cells.length; i++) {
+      if (this.puzzle.meta.grid[i]?.isBlack) continue;
+      const cell = this.cells[i];
+      if (!cell || !cell.value) continue;
+
+      if (cell.status === "checked-ok" || cell.status === "revealed") {
+        correctCount++;
+        continue;
+      }
+
+      const expected = solutions[i];
+      if (!expected) continue;
+
+      if (cell.value === expected) {
+        this.cells[i] = {
+          ...cell,
+          pencil: false,
+          status: "checked-ok",
+          updatedAt: nextVersion,
+        };
+        correctCount++;
+        changed = true;
+      } else {
+        if (cell.status !== "checked-wrong") {
+          this.cells[i] = {
+            ...cell,
+            status: "checked-wrong",
+            updatedAt: nextVersion,
+          };
+          changed = true;
+        }
+        wrongCount++;
+      }
+    }
+
+    if (changed) {
+      this.version = nextVersion;
+      this.scheduleSave();
+    }
+
+    return { checked: true, correctCount, wrongCount };
+  }
+
   public setTimerRunning(running: boolean): { timerSeconds: number; timerRunning: boolean } {
     this.timerRunning = this.solved ? false : Boolean(running);
     this.scheduleSave();

@@ -6,6 +6,7 @@ import {
 } from "@crossword-lan/shared";
 import {
   Award,
+  CheckCheck,
   Eye,
   EyeOff,
   FolderOpen,
@@ -183,11 +184,14 @@ interface MobileMoreMenuProps {
   solved: boolean;
   hasActiveCell: boolean;
   hasPuzzleNote: boolean;
+  hasSolutions: boolean;
+  canCheckPuzzle: boolean;
   showVirtualKeyboard: boolean;
   onToggleTimer: () => void;
   onOpenPuzzles: () => void;
   onOpenShare: () => void;
   onOpenStats: () => void;
+  onCheckPuzzle: () => void;
   onOpenRebus: () => void;
   onToggleNote: () => void;
   onEditProfile: () => void;
@@ -206,11 +210,14 @@ export const MobileMoreMenu: React.FC<MobileMoreMenuProps> = ({
   solved,
   hasActiveCell,
   hasPuzzleNote,
+  hasSolutions,
+  canCheckPuzzle,
   showVirtualKeyboard,
   onToggleTimer,
   onOpenPuzzles,
   onOpenShare,
   onOpenStats,
+  onCheckPuzzle,
   onOpenRebus,
   onToggleNote,
   onEditProfile,
@@ -312,6 +319,20 @@ export const MobileMoreMenu: React.FC<MobileMoreMenuProps> = ({
               <Award className="w-4 h-4 text-amber-600 shrink-0" />
               <span>{solved ? "Champions & Recap" : "Team Stats"}</span>
             </button>
+            {hasSolutions && !solved && (
+              <button
+                type="button"
+                className={itemCls}
+                disabled={!canCheckPuzzle}
+                onClick={() => {
+                  onClose();
+                  onCheckPuzzle();
+                }}
+              >
+                <CheckCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>Check Puzzle</span>
+              </button>
+            )}
             <button
               type="button"
               className={itemCls}

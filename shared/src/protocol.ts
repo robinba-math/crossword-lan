@@ -225,6 +225,9 @@ export type ClientMessage =
       running: boolean;
     }
   | {
+      type: "check_puzzle";
+    }
+  | {
       type: "request_snapshot";
     }
   | {

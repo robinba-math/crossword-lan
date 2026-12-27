@@ -160,4 +160,36 @@ describe("RoomManager", () => {
     assert.equal(isLoopbackAddress("10.0.0.5"), false);
     assert.equal(isLoopbackAddress(undefined), false);
   });
+
+  it("checks filled squares against solutions, locks correct cells, and clears wrong status on edit", () => {
+    const puzzle = makeTinyPuzzle();
+    const room = new RoomManager(puzzle, null);
+    const alex = room.joinPlayer({ name: "Alex", initials: "AL" });
+
+    // Cell 0 should be "C" (fill correct, in pencil), cell 1 should be "A" (fill wrong "X"), leave cell 2 empty
+    room.setCell(0, "C", true, alex.id);
+    room.setCell(1, "X", false, alex.id);
+
+    const checkRes = room.checkPuzzle();
+    assert.equal(checkRes.checked, true);
+    assert.equal(checkRes.correctCount, 1);
+    assert.equal(checkRes.wrongCount, 1);
+
+    const snapAfterCheck = room.getSnapshot();
+    assert.equal(snapAfterCheck.cells[0]?.status, "checked-ok");
+    assert.equal(snapAfterCheck.cells[0]?.pencil, false);
+    assert.equal(snapAfterCheck.cells[1]?.status, "checked-wrong");
+    assert.equal(snapAfterCheck.cells[2]?.status, "none");
+
+    // Checked-ok cell is locked against player overwrite
+    const lockedRes = room.setCell(0, "Z", false, alex.id)!;
+    assert.equal(lockedRes.changed, false);
+    assert.equal(lockedRes.cell.value, "C");
+
+    // Editing a checked-wrong cell clears its wrong status back to "none"
+    const fixRes = room.setCell(1, "A", false, alex.id)!;
+    assert.equal(fixRes.changed, true);
+    assert.equal(fixRes.cell.value, "A");
+    assert.equal(fixRes.cell.status, "none");
+  });
 });

@@ -17,6 +17,7 @@ import {
   AlertCircle,
   Award,
   BellRing,
+  CheckCheck,
   Eye,
   FolderOpen,
   Info,
@@ -69,6 +70,7 @@ export const PlayView: React.FC = () => {
   const [mobilePlayersOpen, setMobilePlayersOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [statsOpen, setStatsOpen] = useState(false);
+  const [almostThereDismissed, setAlmostThereDismissed] = useState(false);
 
   const [activeCell, setActiveCell] = useState<number | null>(null);
   const [direction, setDirection] = useState<Direction>("across");
@@ -98,6 +100,12 @@ export const PlayView: React.FC = () => {
   const puzzle = snapshot?.puzzle ?? null;
   const cells = snapshot?.cells ?? [];
   const players = snapshot?.players ?? [];
+
+  useEffect(() => {
+    if (!snapshot?.almostThere) {
+      setAlmostThereDismissed(false);
+    }
+  }, [snapshot?.almostThere, puzzle?.id]);
 
   const clueIndex = useMemo(
     () => (puzzle ? buildClueIndex(puzzle) : null),
@@ -771,6 +779,21 @@ export const PlayView: React.FC = () => {
               </button>
             )}
 
+            {/* Desktop Check Puzzle button */}
+            {puzzle?.hasSolutions && snapshot && !snapshot.solved && (
+              <button
+                type="button"
+                onClick={room.sendCheckPuzzle}
+                disabled={filledCount === 0}
+                className="px-2 py-1 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 disabled:opacity-40 text-xs font-semibold inline-flex items-center gap-1"
+                title="Check Puzzle"
+                aria-label="Check Puzzle"
+              >
+                <CheckCheck className="w-3.5 h-3.5" />
+                <span className="hidden md:inline">Check</span>
+              </button>
+            )}
+
             {/* Desktop pencil & rebus quick buttons */}
             {!showVirtualKeyboard && (
               <>
@@ -914,16 +937,40 @@ export const PlayView: React.FC = () => {
                 </div>
               )}
 
-              {snapshot?.almostThere && !snapshot.solved && (
+              {snapshot?.almostThere && !snapshot.solved && !almostThereDismissed && (
                 <div
-                  className={`absolute left-1/2 -translate-x-1/2 z-20 max-w-[92%] inline-flex items-center gap-1.5 rounded-full bg-amber-100/95 backdrop-blur border border-amber-300 px-3 py-1 text-xs font-semibold text-amber-950 shadow-md ${
+                  className={`absolute left-1/2 -translate-x-1/2 z-20 max-w-[95%] inline-flex items-center gap-1.5 rounded-full bg-amber-100/95 backdrop-blur border border-amber-300 pl-3 pr-1.5 py-1 text-xs font-semibold text-amber-950 shadow-md ${
                     followedPlayer ? "bottom-11" : "bottom-2"
                   }`}
                 >
                   <AlertCircle className="w-4 h-4 text-amber-700 shrink-0" />
-                  <span className="truncate">
+                  <span className="truncate sm:hidden">
+                    Almost there! Something&apos;s off.
+                  </span>
+                  <span className="truncate hidden sm:inline">
                     Almost there! At least one letter doesn&apos;t match.
                   </span>
+                  {puzzle.hasSolutions && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        room.sendCheckPuzzle();
+                        setAlmostThereDismissed(true);
+                      }}
+                      className="px-2 py-0.5 rounded-full bg-amber-700 text-white hover:bg-amber-800 text-[11px] font-bold shrink-0"
+                    >
+                      Check
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setAlmostThereDismissed(true)}
+                    className="p-0.5 rounded-full text-amber-800 hover:bg-amber-200/80 shrink-0"
+                    aria-label="Dismiss"
+                    title="Dismiss"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               )}
 
@@ -1089,6 +1136,8 @@ export const PlayView: React.FC = () => {
           solved={snapshot.solved}
           hasActiveCell={activeCell !== null}
           hasPuzzleNote={Boolean(puzzle.note)}
+          hasSolutions={Boolean(puzzle.hasSolutions)}
+          canCheckPuzzle={filledCount > 0}
           showVirtualKeyboard={showVirtualKeyboard}
           onToggleTimer={() => room.sendToggleTimer(!snapshot.timerRunning)}
           onOpenPuzzles={() => setPuzzleModalOpen(true)}
@@ -1097,6 +1146,7 @@ export const PlayView: React.FC = () => {
             room.forceResync();
             setStatsOpen(true);
           }}
+          onCheckPuzzle={room.sendCheckPuzzle}
           onOpenRebus={() => activeCell !== null && setRebusOpen(true)}
           onToggleNote={() => setNoteOpen((v) => !v)}
           onEditProfile={() => setEditProfileOpen(true)}

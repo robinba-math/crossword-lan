@@ -269,6 +269,14 @@ export class RealtimeHub {
             break;
           }
 
+          case "check_puzzle": {
+            const res = this.room.checkPuzzle();
+            if (res.checked) {
+              this.broadcastSnapshot();
+            }
+            break;
+          }
+
           case "request_snapshot": {
             this.sendToPlayer(ws, {
               type: "snapshot",
