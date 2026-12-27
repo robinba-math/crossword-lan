@@ -85,12 +85,56 @@ export function isClueFilled(clue: Clue, cells: CellState[]): boolean {
   return clue.cells.every((idx) => (cells[idx]?.value ?? "").length > 0);
 }
 
+function findNextUnfilledClue(
+  puzzle: PuzzleMeta,
+  index: ClueIndex,
+  cells: CellState[],
+  currentCell: number,
+  direction: Direction
+): { cellIndex: number; direction: Direction; clue: Clue } | null {
+  const allClues: Array<{ clue: Clue; direction: Direction }> = [
+    ...puzzle.clues.across.map((clue) => ({ clue, direction: "across" as const })),
+    ...puzzle.clues.down.map((clue) => ({ clue, direction: "down" as const })),
+  ];
+  if (allClues.length <= 1) return null;
+
+  const currentClue = getClueForCell(index, currentCell, direction);
+  let startIdx = 0;
+  if (currentClue) {
+    const found = allClues.findIndex(
+      (entry) =>
+        entry.direction === currentClue.direction &&
+        entry.clue.number === currentClue.number
+    );
+    if (found !== -1) startIdx = found;
+  }
+
+  for (let step = 1; step < allClues.length; step++) {
+    const idx = (startIdx + step) % allClues.length;
+    const candidate = allClues[idx]!;
+    const targetCell =
+      candidate.clue.cells.find(
+        (c) => !cells[c]?.value && !isCellLocked(cells[c])
+      ) ?? candidate.clue.cells.find((c) => !cells[c]?.value);
+    if (targetCell !== undefined) {
+      return {
+        cellIndex: targetCell,
+        direction: candidate.direction,
+        clue: candidate.clue,
+      };
+    }
+  }
+  return null;
+}
+
 /**
  * Standard crossword advance after typing a letter into `currentCell`:
  * - When overwriting an already-filled square (`wasCurrentEmpty === false`), advance sequentially
- *   so correcting a wrong word never jumps over remaining wrong letters.
+ *   so correcting a wrong word never jumps over remaining wrong letters; at the end of a filled
+ *   clue, jump to the next unfilled clue if one exists.
  * - When filling an empty square (`wasCurrentEmpty === true`), skip ahead to the next empty
- *   unlocked cell in the same clue (great for multiplayer crossing letters!).
+ *   unlocked cell in the same clue (wrapping to earlier empty cells in the same clue first), and
+ *   once the clue is completely filled, jump to the first empty square of the next unfilled clue.
  */
 export function getNextCellAfterType(
   puzzle: PuzzleMeta,
@@ -99,7 +143,7 @@ export function getNextCellAfterType(
   currentCell: number,
   direction: Direction,
   wasCurrentEmpty = true
-): { cellIndex: number; direction: Direction } {
+): { cellIndex: number; direction: Direction; jumpedClue?: boolean; clue?: Clue } {
   const effDir = getEffectiveDirection(index, currentCell, direction);
   const clue = getClueForCell(index, currentCell, effDir);
   if (!clue) return { cellIndex: currentCell, direction: effDir };
@@ -110,6 +154,23 @@ export function getNextCellAfterType(
   if (!wasCurrentEmpty) {
     if (pos + 1 < clue.cells.length) {
       return { cellIndex: clue.cells[pos + 1]!, direction: effDir };
+    }
+    for (let i = 0; i < pos; i++) {
+      const candidate = clue.cells[i]!;
+      if (!cells[candidate]?.value && !isCellLocked(cells[candidate])) {
+        return { cellIndex: candidate, direction: effDir };
+      }
+    }
+    if (isClueFilled(clue, cells)) {
+      const nextClue = findNextUnfilledClue(puzzle, index, cells, currentCell, effDir);
+      if (nextClue) {
+        return {
+          cellIndex: nextClue.cellIndex,
+          direction: nextClue.direction,
+          jumpedClue: true,
+          clue: nextClue.clue,
+        };
+      }
     }
     return { cellIndex: currentCell, direction: effDir };
   }
@@ -122,12 +183,7 @@ export function getNextCellAfterType(
     }
   }
 
-  // 2. If not at the end of the clue and everything after is filled, advance to immediate next cell
-  if (pos + 1 < clue.cells.length) {
-    return { cellIndex: clue.cells[pos + 1]!, direction: effDir };
-  }
-
-  // 3. At end of clue: if there's an unfilled cell earlier in this same clue, jump to it
+  // 2. If there's an unfilled cell earlier in this same clue, jump to it first
   for (let i = 0; i < pos; i++) {
     const candidate = clue.cells[i]!;
     if (!cells[candidate]?.value && !isCellLocked(cells[candidate])) {
@@ -135,7 +191,18 @@ export function getNextCellAfterType(
     }
   }
 
-  // 4. Clue is completely full — stay at the end (prevents jarring jumps in multiplayer)
+  // 3. Clue is now completely filled — jump to the next unfilled clue in the puzzle
+  const nextClue = findNextUnfilledClue(puzzle, index, cells, currentCell, effDir);
+  if (nextClue) {
+    return {
+      cellIndex: nextClue.cellIndex,
+      direction: nextClue.direction,
+      jumpedClue: true,
+      clue: nextClue.clue,
+    };
+  }
+
+  // 4. Entire puzzle is full — stay on the current square
   return { cellIndex: currentCell, direction: effDir };
 }
 

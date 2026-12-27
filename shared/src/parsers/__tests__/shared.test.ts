@@ -327,5 +327,40 @@ describe("Crossword navigation helpers", () => {
     const arrowDown = stepGridArrow(meta, idx, firstClue.cells[0]!, "across", "ArrowDown");
     assert.equal(arrowDown.cellIndex, firstClue.cells[0]);
     assert.equal(arrowDown.direction, "down");
+
+    // --- Auto-jump to next unfilled clue upon completing a clue ---
+    const freshCells = meta.grid.map(() => createEmptyCell());
+    const c1 = meta.clues.across[0]!;
+    const c2 = meta.clues.across[1]!;
+    const c3 = meta.clues.across[2]!;
+
+    // Case 1: filling a cell when an earlier cell in the same clue is still empty wraps inside the clue first
+    freshCells[c1.cells[1]!]!.value = "T";
+    freshCells[c1.cells[2]!]!.value = "A";
+    freshCells[c1.cells[3]!]!.value = "R";
+    const wrapInClue = getNextCellAfterType(meta, idx, freshCells, c1.cells[3]!, "across", true);
+    assert.equal(wrapInClue.cellIndex, c1.cells[0]);
+    assert.equal(wrapInClue.direction, "across");
+    assert.equal(Boolean(wrapInClue.jumpedClue), false);
+
+    // Case 2: completing the final empty cell (even mid-word with crossings after it) skips filled c2 and jumps to c3
+    freshCells[c1.cells[0]!]!.value = "S";
+    for (const c of c2.cells) freshCells[c]!.value = "Z";
+    const jumped = getNextCellAfterType(meta, idx, freshCells, c1.cells[0]!, "across", true);
+    assert.equal(jumped.jumpedClue, true);
+    assert.equal(jumped.direction, c3.direction);
+    assert.equal(jumped.clue?.number, c3.number);
+    assert.equal(jumped.cellIndex, c3.cells[0]);
+
+    // Case 3: overwriting a filled cell mid-word still advances sequentially without jumping away
+    const midOverwrite = getNextCellAfterType(meta, idx, freshCells, c1.cells[1]!, "across", false);
+    assert.equal(midOverwrite.cellIndex, c1.cells[2]);
+    assert.equal(Boolean(midOverwrite.jumpedClue), false);
+
+    // Case 4: completing a clue when the entire grid is full stays on currentCell
+    for (const c of freshCells) c.value = "A";
+    const stayPut = getNextCellAfterType(meta, idx, freshCells, c1.cells[3]!, "across", true);
+    assert.equal(stayPut.cellIndex, c1.cells[3]);
+    assert.equal(Boolean(stayPut.jumpedClue), false);
   });
 });

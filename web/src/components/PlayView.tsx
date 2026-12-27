@@ -309,10 +309,14 @@ export const PlayView: React.FC = () => {
       );
       if (next.cellIndex !== activeCell || next.direction !== direction) {
         moveCursor(next.cellIndex, next.direction);
-        viewport.ensureCellVisible(next.cellIndex);
+        if (next.jumpedClue && next.clue) {
+          viewport.panToCell(next.cellIndex, next.clue, next.direction);
+        } else {
+          viewport.ensureCellVisible(next.cellIndex);
+        }
       }
     },
-    [puzzle, clueIndex, activeCell, cells, isMobileUi, pencilMode, direction, room, moveCursor, viewport.ensureCellVisible]
+    [puzzle, clueIndex, activeCell, cells, isMobileUi, pencilMode, direction, room, moveCursor, viewport.ensureCellVisible, viewport.panToCell]
   );
 
   const handleBackspace = useCallback(() => {
@@ -349,10 +353,14 @@ export const PlayView: React.FC = () => {
           wasEmpty
         );
         moveCursor(next.cellIndex, next.direction);
-        viewport.ensureCellVisible(next.cellIndex);
+        if (next.jumpedClue && next.clue) {
+          viewport.panToCell(next.cellIndex, next.clue, next.direction);
+        } else {
+          viewport.ensureCellVisible(next.cellIndex);
+        }
       }
     },
-    [puzzle, clueIndex, activeCell, cells, isMobileUi, pencilMode, direction, room, moveCursor, viewport.ensureCellVisible]
+    [puzzle, clueIndex, activeCell, cells, isMobileUi, pencilMode, direction, room, moveCursor, viewport.ensureCellVisible, viewport.panToCell]
   );
 
   const handlePingClue = useCallback(() => {
