@@ -174,7 +174,7 @@ export const ClueBar: React.FC<ClueBarProps> = ({
           {clue ? (
             <span
               ref={textRef}
-              className="flex-1 min-w-0 whitespace-nowrap overflow-hidden text-[13.5px] sm:text-base font-medium text-stone-900 leading-none"
+              className="flex-1 min-w-0 whitespace-nowrap overflow-hidden text-[13.5px] sm:text-base font-medium text-stone-900 leading-normal py-0.5"
               style={
                 isTruncated
                   ? {
