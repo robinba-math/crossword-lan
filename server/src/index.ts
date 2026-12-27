@@ -4,7 +4,7 @@ import path from "node:path";
 import { parsePuzzleFile } from "@crossword-lan/shared";
 import express from "express";
 import QRCode from "qrcode";
-import { detectLanIps } from "./network.js";
+import { detectLanIps, isLoopbackAddress } from "./network.js";
 import { PuzzleLibrary } from "./puzzles.js";
 import { RoomManager } from "./room.js";
 import { RealtimeHub } from "./ws.js";
@@ -52,6 +52,23 @@ async function main() {
       port,
       candidates,
       bridgeConnected: room.getSnapshot().bridgeConnected,
+    });
+  });
+
+  // Loopback-only room cell state (used by extension "Sync Room -> NYT Tab" button)
+  app.get("/api/bridge/state", (req, res) => {
+    if (!isLoopbackAddress(req.socket.remoteAddress)) {
+      res.status(403).json({ error: "Loopback only" });
+      return;
+    }
+    const snap = room.getSnapshot();
+    res.json({
+      puzzleId: snap.puzzle.id,
+      title: snap.puzzle.title,
+      width: snap.puzzle.width,
+      height: snap.puzzle.height,
+      solved: snap.solved,
+      cells: snap.cells.map((c) => ({ value: c.value, pencil: c.pencil })),
     });
   });
 
